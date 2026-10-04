@@ -1,0 +1,68 @@
+#!/bin/sh
+## Openbox autostart
+## ====================
+## When you login to your Openbox session, this autostart script
+## will be executed to set-up your environment and launch any applications
+## you want to run at startup.
+##
+## Note*: some programs, such as 'nm-applet' are run via XDG autostart.
+## Run '/usr/lib/x86_64-linux-gnu/openbox-xdg-autostart --list' to list any
+## XDG autostarted programs.
+##
+## More information about this can be found at:
+## http://openbox.org/wiki/Help:Autostart
+##
+## If you do something cool with your autostart script and you think others
+## could benefit from your hack, please consider sharing it at:
+## https://github.com/DevuboxLinux/Devubox-MX/discussions
+##
+## Have fun! :)
+
+## Startup Sound (Replace startupsound.wav to change the startup sound)
+startupsound-mx & 
+
+## PolicyKit autostart
+/usr/lib/policykit-1-gnome/polkit-gnome-authentication-agent-1 & 
+
+## Set root window colour
+hsetroot -solid "#29353B" & 
+
+## Turn on/off system beep and sleep
+xset b off & 
+xset s off -dpms & 
+
+## Touchpad gesture and Multitasking daemon
+touchegg --daemon & 
+skippy-xd --start-daemon & 
+
+## Group start:
+## 1. picom - start compositor
+## 2. xsettingsd - settings daemon
+## 3. nitrogen - restores wallpaper
+## 4. thunar - file manager daemon
+## 5. tint2-session - panel
+## 6. conky-autostart - system monitor
+## 7. xfce4-screensaver - lock screen
+## 8. keyboard selector
+## 9. plank dock
+picom-autostart &  
+xsettingsd & 
+(sleep 5; nitrogen --restore --force-setter=xinerama) & 
+thunar --daemon & 
+tint2-session & 
+conky-autostart & 
+xfce4-screensaver & 
+gxkb-start & 
+plank & 
+
+## Group start (Tray icons):
+## 1. pnmixer - Volume icon (with delay for pipewire)
+## 2. ob-battery - Battery icon
+## 3. blueman-start - Bluetooth icon
+## 4. xfce4-clipman - Clipboard manager icon
+(sleep 15; pnmixer) &
+ob-battery & 
+blueman-start & 
+xfce4-clipman & 
+
+## Add your own startup program here

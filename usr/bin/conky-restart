@@ -1,0 +1,13 @@
+#!/bin/bash
+# ----------
+# Script to restart conky by killing conky with SIGUSR1
+
+if [ "$(pidof conky)" ]; then
+   echo "Conky has been restarted"
+   killall -u $(id -nu) -s USR1 conky &
+   exit 0
+else
+   echo "Conky process not found. Launching Conky"
+   conky-start &
+   exit 0
+fi

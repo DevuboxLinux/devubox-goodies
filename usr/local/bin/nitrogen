@@ -1,0 +1,33 @@
+#!/usr/bin/env bash
+# Sync nitrogen wallpaper with LightDM (AccountsService)
+
+set -euo pipefail
+
+# Launch nitrogen with arguments
+/usr/bin/nitrogen "$@"
+
+# Exit early if this was just a restore command
+if [[ "${1:-}" == "--restore" ]]; then
+  exit 0
+fi
+
+# Path to Nitrogen config
+bg_cfg="$HOME/.config/nitrogen/bg-saved.cfg"
+
+# Extract the background image path
+bg_path=$(awk -F '=' '/file/ {print $2; exit}' "$bg_cfg" 2>/dev/null || echo "")
+
+# Validate and apply background
+if [[ -n "$bg_path" && -f "$bg_path" ]]; then
+  dbus-send \
+    --print-reply \
+    --system \
+    --dest=org.freedesktop.Accounts \
+    /org/freedesktop/Accounts/User$(id -u) \
+    org.freedesktop.DBus.Properties.Set \
+    string:org.freedesktop.DisplayManager.AccountsService \
+    string:BackgroundFile \
+    variant:string:"$bg_path"
+else
+  echo "Warning: Wallpaper path not found or file does not exist: '$bg_path'" >&2
+fi

@@ -1,0 +1,43 @@
+#!/bin/bash
+main()
+{
+    local user=$(id -nu)
+    if [ $(pgrep -c -u "$user" -x picom) != 0 ];  then
+        /usr/bin/killall -u "$user" picom
+        autostart_off
+        exit 0
+    else
+        autostart_on
+        launch_picom
+    fi
+}
+
+launch_picom()
+{
+FILE="$HOME/.config/picom/picom-startup.sh"
+PICOM_TEMP=$(mktemp --tmpdir=${XDG_RUNTIME_DIR:-/tmp} picom-startup.sh.XXXXXXXXXXXX)
+/usr/bin/sed -e 's/^[[:space:]]*sleep.*/sleep 1s/' "$FILE" > $PICOM_TEMP
+sh $PICOM_TEMP
+rm $PICOM_TEMP
+}
+
+autostart_off()
+{
+if [ -e "$HOME"/.config/openbox/picom-status ]; then
+    sed -i 's|true|false|g'  "$HOME"/.config/openbox/picom-status
+else
+    echo "false" > "$HOME"/.config/openbox/picom-status
+fi
+}
+
+autostart_on()
+{
+if [ -e "$HOME"/.config/openbox/picom-status ]; then
+     sed -i 's|false|true|g'  "$HOME"/.config/openbox/picom-status
+else
+     echo "true" > "$HOME"/.config/openbox/picom-status
+fi
+}
+
+main
+exit 0

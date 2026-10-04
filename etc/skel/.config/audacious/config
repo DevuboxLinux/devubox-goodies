@@ -1,0 +1,14 @@
+
+[audacious]
+filepopup_showprogressbar=TRUE
+generic_title_format=${title}${?artist: - ${artist}}${?album: - ${album}}
+leading_zero=TRUE
+show_numbers_in_pl=TRUE
+
+[filewriter]
+save_original=TRUE
+
+[gtkui]
+entry_count_visible=TRUE
+symbolic_icons=FALSE
+

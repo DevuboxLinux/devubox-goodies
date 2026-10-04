@@ -1,0 +1,14 @@
+#!/bin/bash
+# ----------
+# Script to autostart conky
+
+if [ -f "$HOME"/.config/openbox/conky-status ]; then
+    if grep -q "true" "$HOME"/.config/openbox/conky-status; then
+        "$HOME"/.conky/conky-startup.sh
+    else
+        exit 0
+    fi
+else
+    echo "true" > "$HOME"/.config/openbox/conky-status
+    "$HOME"/.conky/conky-startup.sh
+fi

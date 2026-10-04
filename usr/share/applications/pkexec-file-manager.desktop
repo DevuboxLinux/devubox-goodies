@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Root File Manager
+Comment=Opens a file manager as the root user, using pkexec to ask for the password
+Exec=pkexec /usr/bin/thunar
+Icon=folder-root
+StartupNotify=true
+Terminal=false
+X-MultipleArgs=false
+Type=Application
+Categories=GTK;System;Core;FileTools;FileManager;
+Keywords=root file manager;root explorer;root folders;root directory;root directories;

@@ -1,0 +1,52 @@
+#!/bin/bash
+# Filename:      devubox-tweaks-window-button-toggle
+# Purpose:       toggle window buttons placement
+# Authors:       TheBSODFan (bsodandwsod501@gmail.com)
+
+XSET_FILE="$HOME/.config/xsettingsd/xsettingsd.conf"
+LEFT='close,minimize,maximize,icon,menu:'
+RIGHT='icon,menu:minimize,maximize,close'
+TOGGLE_FILE="$HOME/.config/openbox/window-button-position"
+main()
+{
+    if grep -q "right" $TOGGLE_FILE; then
+        dconf write /org/gnome/desktop/wm/preferences/button-layout "'$LEFT'"
+        sed -i "s#^Gtk/DecorationLayout.*#Gtk/DecorationLayout \"$LEFT\"#" "$XSET_FILE"
+        sed -i "s/<titleLayout>.*<\/titleLayout>/<titleLayout>CIMNLSD<\/titleLayout>/" "$HOME/.config/openbox/rc.xml"
+        killall -s HUP xsettingsd
+        openbox --reconfigure
+        toggle_left
+    else
+        dconf write /org/gnome/desktop/wm/preferences/button-layout "'$RIGHT'"
+        sed -i "s#^Gtk/DecorationLayout.*#Gtk/DecorationLayout \"$RIGHT\"#" "$XSET_FILE"
+        sed -i "s/<titleLayout>.*<\/titleLayout>/<titleLayout>NDSLIMC<\/titleLayout>/" "$HOME/.config/openbox/rc.xml"
+        killall -s HUP xsettingsd
+        openbox --reconfigure
+        toggle_right
+    fi
+}
+
+toggle_left()
+{
+
+if [ -e $TOGGLE_FILE ]; then
+    sed -i 's|right|left|g'  $TOGGLE_FILE
+else
+    echo "left" > $TOGGLE_FILE
+fi
+
+}
+
+toggle_right()
+{
+
+if [ -e $TOGGLE_FILE ]; then
+     sed -i 's|left|right|g'  $TOGGLE_FILE
+else
+echo "right" > $TOGGLE_FILE
+fi
+
+}
+
+main
+exit 0

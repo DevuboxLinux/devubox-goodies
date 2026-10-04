@@ -1,0 +1,16 @@
+#!/bin/bash
+#
+# Wrapper for xrandr, so wallpaper and Conky are reloaded on resolution change.
+#
+# Copyright (C) 2022 Daniel Napora - maboxlinux.org
+# Licensed under GPLv3
+
+set -euo pipefail
+
+/usr/bin/xrandr "$@"
+if [[ "$@" == *"--mode"* ]];then
+    sleep 2 && /usr/bin/nitrogen --restore --force-setter=xinerama
+    if pgrep conky;then
+        killall -s USR1 conky 2> /dev/null
+    fi
+fi

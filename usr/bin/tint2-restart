@@ -1,0 +1,13 @@
+#!/bin/bash
+# ----------
+# Simple script to restart tint2
+
+if [ "$(pidof tint2)" ]; then
+   echo "Tint2 restarted"
+   killall -s USR1 tint2
+   exit 0
+else
+   echo "Tint2 launched"
+   tint2-session &
+   exit 0
+fi

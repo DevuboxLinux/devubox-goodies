@@ -1,0 +1,42 @@
+#!/bin/bash
+# ----------
+# Devubox Power Options
+
+action=$(yad --width 300 --entry --title "Log Out..." --center --on-top  --window-icon=system-log-out \
+    --image=system-log-out \
+    --button="Task Manager!utilities-system-monitor:4" \
+    --button="Switch User!system-switch-user:2" \
+    --button="Lock Screen!system-lock-screen:3" \
+    --button="OK!gtk-ok:0" --button="Cancel!gtk-cancel:1" \
+    --text "You are currently logged in as '$(id -nu)'. Log out of this system now? or choose action below." \
+    --entry-text \
+    "Log Out" "Restart" "Shut Down" "Hibernate" "Suspend" )
+ret=$?
+
+[[ $ret -eq 1 ]] && exit 0
+
+if [[ $ret -eq 2 ]]; then
+    dm-tool switch-to-greeter &
+    exit 0
+fi
+
+if [[ $ret -eq 3 ]]; then
+    xfce4-screensaver-command --lock &
+    exit 0
+fi
+
+if [[ $ret -eq 4 ]]; then
+    xfce4-taskmanager &
+    exit 0
+fi
+
+case $action in
+    Shut*) cmd='dbus-send --system --print-reply --dest=org.freedesktop.login1 /org/freedesktop/login1 "org.freedesktop.login1.Manager.PowerOff" boolean:true' ;;
+    Restart*) cmd='dbus-send --system --print-reply --dest=org.freedesktop.login1 /org/freedesktop/login1 "org.freedesktop.login1.Manager.Reboot" boolean:true' ;;
+    Suspend*) cmd='dbus-send --system --print-reply --dest=org.freedesktop.login1 /org/freedesktop/login1 "org.freedesktop.login1.Manager.Suspend" boolean:true' ;;
+    Hibernate*) cmd='dbus-send --system --print-reply --dest=org.freedesktop.login1 /org/freedesktop/login1 "org.freedesktop.login1.Manager.Hibernate" boolean:true' ;;
+    Log*) cmd="openbox --exit" ;;
+    *) exit 1 ;;         
+esac
+
+eval exec $cmd

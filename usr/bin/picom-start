@@ -1,0 +1,19 @@
+#!/bin/bash
+# ----------
+# Script to start picom immediately
+
+PICOM_TEMP=$(mktemp --tmpdir=${XDG_RUNTIME_DIR:-/tmp} picom-startup.sh.XXXXXXXXXXXX)
+if [ -f "$HOME"/.config/openbox/picom-status ]; then
+    if grep -q "true" "$HOME"/.config/openbox/picom-status; then
+        sed -e 's/^[[:space:]]*sleep.*/sleep 0/' "$HOME"/.config/picom/picom-startup.sh > $PICOM_TEMP
+        sh $PICOM_TEMP
+        rm $PICOM_TEMP
+    else
+        echo "Picom is disabled"
+        notify-send "Picom is disabled"
+        exit 0
+    fi
+else
+    echo "true" > "$HOME"/.config/openbox/picom-status
+    "$HOME"/.config/picom/picom-startup.sh
+fi

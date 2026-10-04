@@ -1,0 +1,30 @@
+#!/bin/bash
+
+##script to detect multiple keyboards at login and launch gxkb if found.
+
+# start gxkb if multiples present.
+
+#check multiple keyboard layouts
+
+#check xfce keyboard system, if present
+MULTIPLE=""
+USE_SYSTEM_KBD="true"
+
+if [ "$USE_SYSTEM_KBD"  ==  "true" ]; then
+    # check multiple keyboard layouts
+    MULTIPLE=$(setxkbmap -query | grep -sq '^layout:.*,' 2>/dev/null && echo true || echo false)
+fi
+
+if [ "$MULTIPLE" == "true" ]; then
+    echo "multiple keyboards found"
+    [ -f ~/.config/gxkb/gxkb.cfg ] && rm -f ~/.config/gxkb/gxkb.cfg
+    gxkb & disown
+    sleep 1
+    sed -i -r 's:^(group_policy).*:\1=0:
+               s:^(default_group).*:\1=1:
+              ' ~/.config/gxkb/gxkb.cfg
+else
+    echo "only one keyboard"
+fi
+
+exit 0

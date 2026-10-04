@@ -1,0 +1,11 @@
+#!/bin/bash
+
+if [ -d /sys/class/power_supply ] && ls /sys/class/power_supply | grep -q '^BAT'; then
+    if command -v Xz-cbatticon >/dev/null 2>&1; then
+        if ! pgrep -x Xz-cbatticon >/dev/null 2>&1; then
+            Xz-cbatticon -n & poweralertd &
+        fi
+    fi
+fi
+
+exit 0

@@ -1,0 +1,13 @@
+#!/bin/bash
+# ----------
+# Script to restart picom by killing picom with SIGUSR1
+
+if [ "$(pidof picom)" ]; then
+   echo "Picom has been restarted"
+   killall -u $(id -nu) -s USR1 picom &
+   exit 0
+else
+   echo "Picom process not found. Launching Picom"
+   picom-start &
+   exit 0
+fi

@@ -1,0 +1,12 @@
+width 300
+height 300
+x 0
+y 0
+follow_font 1
+follow_color 1
+sticky 0
+hidden 0
+back rgb(206,206,206)
+text rgb(60,60,60)
+fontname Ubuntu 10
+content content-Example

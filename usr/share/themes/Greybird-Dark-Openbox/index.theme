@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=X-GNOME-Metatheme
+Name=Greybird-Dark (Openbox)
+Comment=Greybird-Dark (Openbox) theme
+Encoding=UTF-8
+
+[X-GNOME-Metatheme]
+GtkTheme=Greybird-Dark (Openbox)
+MetacityTheme=Greybird-Dark (Openbox)
+IconTheme=elementary-xfce-dark
+CursorTheme=DMZ-White
+ButtonLayout=:close,minimize,maximize

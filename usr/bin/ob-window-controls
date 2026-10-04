@@ -1,0 +1,49 @@
+#!/bin/bash
+
+if [ "$#" -ne 1 ]; then
+    echo "Usage: $0 {maximize|minimize|restore|close|alwaysontop|normallayer|fullscreen|alwaysonbottom|togglealldesktop}"
+    exit 1
+fi
+
+ACTION=$1
+
+# notify-send "Window Controls" "Select the window..." -i "openbox" -t 5000
+
+WINDOW_ID=$(xdotool selectwindow)
+
+case "$ACTION" in
+    maximize)
+        wmctrl -i -r "$WINDOW_ID" -b add,maximized_vert,maximized_horz
+        ;;
+    minimize)
+        wmctrl -i -r "$WINDOW_ID" -b add,hidden
+        ;;
+    restore)
+        wmctrl -i -r "$WINDOW_ID" -b remove,maximized_vert,maximized_horz
+        ;;
+    close)
+        wmctrl -i -c "$WINDOW_ID"
+        ;;
+    alwaysontop)
+        wmctrl -i -r "$WINDOW_ID" -b add,above
+        ;;
+    normallayer)
+        wmctrl -i -r "$WINDOW_ID" -b remove,above
+        ;;
+    fullscreen)
+        wmctrl -i -r "$WINDOW_ID" -b toggle,fullscreen
+        ;;
+    alwaysonbottom)
+        wmctrl -i -r "$WINDOW_ID" -b add,below
+        ;;
+    togglealldesktop)
+        wmctrl -i -r "$WINDOW_ID" -b toggle,sticky
+        ;;
+    *)
+        echo "Invalid action: $ACTION"
+        echo "Usage: $0 {maximize|minimize|unmaximize|close|alwaysontop|normallayer|fullscreen|alwaysonbottom|togglealldesktop}"
+        exit 1
+        ;;
+esac
+
+exit 0

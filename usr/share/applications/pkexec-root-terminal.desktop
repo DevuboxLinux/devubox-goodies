@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Root Terminal
+Comment=Opens a terminal as the root user, using sudo to ask for the password
+Exec=root-terminal
+Icon=gksu-root-terminal
+StartupNotify=true
+Terminal=false
+X-MultipleArgs=false
+Type=Application
+Categories=GTK;System;TerminalEmulator;
+Keywords=root terminal;terminal;command line;prompt;cli;cmd;xterm;bash;shell;dos;

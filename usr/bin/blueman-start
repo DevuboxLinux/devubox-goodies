@@ -1,0 +1,21 @@
+#!/bin/bash
+# Script to detect Bluetooth adapter and launch blueman-applet if found.
+
+# Check for Bluetooth adapters using sysfs
+if [ -d /sys/class/bluetooth ] && ls /sys/class/bluetooth | grep -q '^hci'; then
+    echo "Bluetooth adapter detected"
+    if command -v blueman-applet >/dev/null 2>&1; then
+        if ! pgrep -x blueman-applet >/dev/null 2>&1; then
+            blueman-applet &
+            echo "blueman-applet started"
+        else
+            echo "blueman-applet is already running"
+        fi
+    else
+        echo "blueman-applet not installed"
+    fi
+else
+    echo "No Bluetooth adapter found (skipping)"
+fi
+
+exit 0

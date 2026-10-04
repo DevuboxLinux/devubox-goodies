@@ -1,0 +1,14 @@
+#!/bin/bash
+# ----------
+# Script to autostart picom
+
+if [ -f "$HOME"/.config/openbox/picom-status ]; then
+    if grep -q "true" "$HOME"/.config/openbox/picom-status; then
+        "$HOME"/.config/picom/picom-startup.sh
+    else
+        exit 0
+    fi
+else
+    echo "true" > "$HOME"/.config/openbox/picom-status
+    "$HOME"/.config/picom/picom-startup.sh
+fi

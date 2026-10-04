@@ -1,0 +1,19 @@
+#!/bin/bash
+# ----------
+# Script to autostart conky immediately
+
+CONKY_TEMP=$(mktemp --tmpdir=${XDG_RUNTIME_DIR:-/tmp} conky-startup.sh.XXXXXXXXXXXX)
+if [ -f "$HOME"/.config/openbox/conky-status ]; then
+    if grep -q "true" "$HOME"/.config/openbox/conky-status; then
+        sed -e 's/^[[:space:]]*sleep.*/sleep 0/' "$HOME"/.conky/conky-startup.sh > $CONKY_TEMP
+        sh $CONKY_TEMP
+        rm $CONKY_TEMP
+    else
+        echo "Conky is disabled"
+        notify-send "Conky is disabled"
+        exit 0
+    fi
+else
+    echo "true" > "$HOME"/.config/openbox/conky-status
+    "$HOME"/.conky/conky-startup.sh
+fi

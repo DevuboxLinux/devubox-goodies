@@ -1,0 +1,5 @@
+#!/bin/sh
+# ----------
+# Script to restore conky when conky was hidden during show desktop
+
+xdotool windowmap `xdotool search --classname 'conky'`
