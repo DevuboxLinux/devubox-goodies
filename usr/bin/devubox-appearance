@@ -1,0 +1,484 @@
+#!/usr/bin/env python3
+
+import os
+import subprocess
+from pathlib import Path
+
+import gi
+gi.require_version("Gtk", "3.0")
+from gi.repository import Gtk
+
+
+HOME = Path.home()
+GTK2_FILE = HOME / ".gtkrc-2.0"
+GTK3_FILE = HOME / ".config" / "gtk-3.0" / "settings.ini"
+XSET_FILE = HOME / ".config" / "xsettingsd" / "xsettingsd.conf"
+ICON_DEFAULT_FILE = HOME / ".icons" / "default" / "index.theme"
+XRES_FILE = HOME / ".Xresources"
+
+
+def run(command, check=False):
+    return subprocess.run(
+        command,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.DEVNULL,
+        text=True,
+        check=check,
+    )
+
+
+def command_output(command):
+    result = run(command)
+    return result.stdout.strip()
+
+
+def gsettings_get(schema_key, fallback=""):
+    value = command_output(["gsettings", "get", "org.gnome.desktop.interface", schema_key])
+    if value.startswith("'") and value.endswith("'"):
+        value = value[1:-1]
+    return value or fallback
+
+
+def gsettings_set(schema_key, value):
+    subprocess.run(
+        ["gsettings", "set", "org.gnome.desktop.interface", schema_key, value],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def ensure_parent(path):
+    path.parent.mkdir(parents=True, exist_ok=True)
+
+
+def grep(pattern, path):
+    return run(["grep", "-q", pattern, str(path)]).returncode == 0
+
+
+def sed_replace(pattern, replacement, path):
+    # Keep the shell scripts' grep/sed approach, while escaping the replacement
+    # so theme/font names containing sed metacharacters remain usable.
+    escaped = replacement.replace("\\", r"\\").replace("&", r"\&")
+    subprocess.run(
+        ["sed", "-i", f"s|{pattern}|{escaped}|", str(path)],
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+
+
+def set_or_append(path, grep_pattern, sed_pattern, line):
+    ensure_parent(path)
+    if grep(grep_pattern, path):
+        sed_replace(sed_pattern, line, path)
+    else:
+        with path.open("a", encoding="utf-8") as f:
+            f.write(line + "\n")
+
+
+def ensure_gtk3_settings():
+    ensure_parent(GTK3_FILE)
+    if not grep(r"^\[Settings\]", GTK3_FILE):
+        GTK3_FILE.write_text("[Settings]\n", encoding="utf-8")
+
+
+def reload_xsettingsd():
+    if run(["pgrep", "-x", "xsettingsd"]).returncode == 0:
+        subprocess.run(
+            ["killall", "-s", "HUP", "xsettingsd"],
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+
+
+def list_theme_dirs():
+    items = set()
+    current = gsettings_get("gtk-theme", "")
+    if current:
+        items.add(current)
+
+    for base in (Path("/usr/share/themes"), HOME / ".themes"):
+        if not base.is_dir():
+            continue
+        try:
+            for directory in base.iterdir():
+                if directory.is_dir() and (directory / "gtk-3.0").is_dir():
+                    items.add(directory.name)
+        except OSError:
+            pass
+
+    return sorted(items, key=str.casefold)
+
+
+def list_icon_themes():
+    items = set()
+    current = gsettings_get("icon-theme", "")
+    if current:
+        items.add(current)
+
+    for base in (Path("/usr/share/icons"), HOME / ".icons"):
+        if not base.is_dir():
+            continue
+        try:
+            for directory in base.iterdir():
+                if directory.is_dir() and (directory / "icon-theme.cache").is_file():
+                    items.add(directory.name)
+        except OSError:
+            pass
+
+    return sorted(items, key=str.casefold)
+
+
+def list_cursor_themes():
+    items = set()
+    current = gsettings_get("cursor-theme", "")
+    if current:
+        items.add(current)
+
+    for base in (Path("/usr/share/icons"), HOME / ".icons"):
+        if not base.is_dir():
+            continue
+        try:
+            for directory in base.iterdir():
+                if directory.is_dir() and (directory / "cursors").is_dir():
+                    items.add(directory.name)
+        except OSError:
+            pass
+
+    return sorted(items, key=str.casefold)
+
+
+def apply_gtk_theme(theme, dark):
+    gsettings_set("gtk-theme", theme)
+    gsettings_set("color-scheme", "prefer-dark" if dark else "prefer-light")
+
+    # GTK 2
+    set_or_append(
+        GTK2_FILE,
+        r"^gtk-theme-name=",
+        r"^gtk-theme-name=.*",
+        f'gtk-theme-name="{theme}"',
+    )
+
+    # GTK 3
+    ensure_gtk3_settings()
+    set_or_append(
+        GTK3_FILE,
+        r"^gtk-theme-name=",
+        r"^gtk-theme-name=.*",
+        f"gtk-theme-name={theme}",
+    )
+    dark_value = "1" if dark else "0"
+    set_or_append(
+        GTK3_FILE,
+        r"^gtk-application-prefer-dark-theme=",
+        r"^gtk-application-prefer-dark-theme=.*",
+        f"gtk-application-prefer-dark-theme={dark_value}",
+    )
+
+    # xsettingsd
+    set_or_append(
+        XSET_FILE,
+        r"^Net/ThemeName",
+        r"^Net/ThemeName.*",
+        f'Net/ThemeName "{theme}"',
+    )
+
+    reload_xsettingsd()
+
+
+def apply_icon_theme(theme):
+    gsettings_set("icon-theme", theme)
+
+    set_or_append(
+        GTK2_FILE,
+        r"^gtk-icon-theme-name=",
+        r"^gtk-icon-theme-name=.*",
+        f'gtk-icon-theme-name="{theme}"',
+    )
+
+    ensure_gtk3_settings()
+    set_or_append(
+        GTK3_FILE,
+        r"^gtk-icon-theme-name=",
+        r"^gtk-icon-theme-name=.*",
+        f"gtk-icon-theme-name={theme}",
+    )
+
+    set_or_append(
+        XSET_FILE,
+        r"^Net/IconThemeName",
+        r"^Net/IconThemeName.*",
+        f'Net/IconThemeName "{theme}"',
+    )
+
+    reload_xsettingsd()
+
+
+def refresh_local_icon_caches():
+    local_icons = HOME / ".icons"
+    if local_icons.is_dir():
+        for directory in local_icons.iterdir():
+            if directory.is_dir():
+                subprocess.run(
+                    ["gtk-update-icon-cache", "-f", "-t", str(directory)],
+                    stdout=subprocess.DEVNULL,
+                    stderr=subprocess.DEVNULL,
+                )
+
+
+def apply_font(font):
+    gsettings_set("font-name", font)
+
+    set_or_append(
+        GTK2_FILE,
+        r"^gtk-font-name=",
+        r"^gtk-font-name=.*",
+        f'gtk-font-name="{font}"',
+    )
+
+    ensure_gtk3_settings()
+    set_or_append(
+        GTK3_FILE,
+        r"^gtk-font-name=",
+        r"^gtk-font-name=.*",
+        f"gtk-font-name={font}",
+    )
+
+    set_or_append(
+        XSET_FILE,
+        r"^Gtk/FontName",
+        r"^Gtk/FontName.*",
+        f'Gtk/FontName "{font}"',
+    )
+
+    reload_xsettingsd()
+
+
+def apply_monospace_font(font):
+    gsettings_set("monospace-font-name", font)
+
+    set_or_append(
+        XSET_FILE,
+        r"^Gtk/MonospaceFontName",
+        r"^Gtk/MonospaceFontName.*",
+        f'Gtk/MonospaceFontName "{font}"',
+    )
+
+    reload_xsettingsd()
+
+
+def apply_cursor_theme(theme):
+    gsettings_set("cursor-theme", theme)
+
+    set_or_append(
+        GTK2_FILE,
+        r"^gtk-cursor-theme-name=",
+        r"^gtk-cursor-theme-name=.*",
+        f'gtk-cursor-theme-name="{theme}"',
+    )
+
+    ensure_gtk3_settings()
+    set_or_append(
+        GTK3_FILE,
+        r"^gtk-cursor-theme-name=",
+        r"^gtk-cursor-theme-name=.*",
+        f"gtk-cursor-theme-name={theme}",
+    )
+
+    set_or_append(
+        XSET_FILE,
+        r"^Gtk/CursorThemeName",
+        r"^Gtk/CursorThemeName.*",
+        f'Gtk/CursorThemeName "{theme}"',
+    )
+
+    if ICON_DEFAULT_FILE.is_file() and grep(r"^Inherits=", ICON_DEFAULT_FILE):
+        sed_replace(r"^Inherits=.*", f"Inherits={theme}", ICON_DEFAULT_FILE)
+
+    if XRES_FILE.is_file() and grep(r"^Xcursor\.theme:", XRES_FILE):
+        sed_replace(r"^Xcursor\.theme:.*", f"Xcursor.theme: {theme}", XRES_FILE)
+
+    reload_xsettingsd()
+
+
+class ThemeSettings(Gtk.Window):
+    def __init__(self):
+        super().__init__(
+            title="Devubox Appearance",
+            default_width=384,
+        )
+        self.set_border_width(18)
+        self.set_resizable(False)
+
+        self.theme_names = list_theme_dirs()
+        self.icon_names = list_icon_themes()
+        self.cursor_names = list_cursor_themes()
+
+        root = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=0)
+        self.add(root)
+
+        self.build_gtk_section(root)
+        self.build_icon_section(root)
+        self.build_cursor_section(root)
+        self.build_fonts_section(root)
+
+        note = Gtk.Label(
+            label="Some apps may need to be restarted or you may need to\n"
+                  "log out and back in."
+        )
+        note.set_xalign(0)
+        note.set_margin_top(12)
+        note.get_style_context().add_class("dim-label")
+        root.pack_start(note, False, False, 0)
+
+    def section_label(self, parent, text):
+        label = Gtk.Label()
+        label.set_markup(f"<b>{text}</b>")
+        label.set_xalign(0)
+        label.set_margin_top(0)
+        label.set_margin_bottom(5)
+        parent.pack_start(label, False, False, 0)
+
+    def row(self, parent, label_text, widget):
+        row = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, spacing=8)
+
+        label = Gtk.Label(label=label_text)
+        label.set_xalign(0)
+        label.set_size_request(128, -1)
+        row.pack_start(label, False, False, 0)
+
+        widget.set_hexpand(True)
+        row.pack_start(widget, True, True, 0)
+        parent.pack_start(row, False, False, 0)
+        return row
+
+    def combo(self, values, current):
+        combo = Gtk.ComboBoxText()
+        for value in values:
+            combo.append_text(value)
+
+        if current in values:
+            combo.set_active(values.index(current))
+        elif values:
+            combo.set_active(0)
+
+        return combo
+
+    def build_gtk_section(self, parent):
+        self.section_label(parent, "GTK Theme")
+
+        self.gtk_combo = self.combo(
+            self.theme_names,
+            gsettings_get("gtk-theme", self.theme_names[0] if self.theme_names else ""),
+        )
+        self.gtk_combo.connect("changed", self.on_gtk_theme_changed)
+        self.row(parent, "Theme", self.gtk_combo)
+
+        self.dark_check = Gtk.CheckButton(label="Prefer dark mode")
+        self.dark_check.set_margin_top(7)
+        self.dark_check.set_margin_bottom(10)
+        current_scheme = gsettings_get("color-scheme", "")
+        self.dark_check.set_active(
+            current_scheme == "prefer-dark" or gsettings_get("gtk-application-prefer-dark-theme", "0") == "1"
+        )
+        self.dark_check.connect("toggled", self.on_dark_mode_changed)
+        parent.pack_start(self.dark_check, False, False, 0)
+
+    def build_icon_section(self, parent):
+        self.section_label(parent, "Icon Theme")
+
+        self.icon_combo = self.combo(
+            self.icon_names,
+            gsettings_get("icon-theme", self.icon_names[0] if self.icon_names else ""),
+        )
+        self.icon_combo.connect("changed", self.on_icon_changed)
+        self.row(parent, "Theme", self.icon_combo)
+
+        refresh = Gtk.Button(label="Refresh local icon caches")
+        refresh.set_margin_top(6)
+        refresh.set_margin_bottom(11)
+        refresh.connect("clicked", self.on_refresh_icons)
+        parent.pack_start(refresh, False, False, 0)
+
+    def build_cursor_section(self, parent):
+        self.section_label(parent, "Cursor Theme")
+
+        self.cursor_combo = self.combo(
+            self.cursor_names,
+            gsettings_get("cursor-theme", self.cursor_names[0] if self.cursor_names else ""),
+        )
+        self.cursor_combo.connect("changed", self.on_cursor_changed)
+        self.row(parent, "Theme", self.cursor_combo)
+
+    def build_fonts_section(self, parent):
+        self.section_label(parent, "Fonts")
+
+        self.font_button = Gtk.Button(label=gsettings_get("font-name", "Sans 10"))
+        self.font_button.set_halign(Gtk.Align.FILL)
+        self.font_button.set_margin_top(0)
+        self.font_button.connect("clicked", self.on_font_clicked)
+        self.row(parent, "System / GTK font", self.font_button)
+
+        self.mono_button = Gtk.Button(label=gsettings_get("monospace-font-name", "Monospace 10"))
+        self.mono_button.set_halign(Gtk.Align.FILL)
+        self.mono_button.set_margin_top(6)
+        self.mono_button.connect("clicked", self.on_monospace_clicked)
+        self.row(parent, "Monospace font", self.mono_button)
+
+    def on_gtk_theme_changed(self, combo):
+        value = combo.get_active_text()
+        if value:
+            apply_gtk_theme(value, self.dark_check.get_active())
+
+    def on_dark_mode_changed(self, check):
+        if self.gtk_combo.get_active_text():
+            apply_gtk_theme(
+                self.gtk_combo.get_active_text(),
+                check.get_active(),
+            )
+
+    def on_icon_changed(self, combo):
+        value = combo.get_active_text()
+        if value:
+            apply_icon_theme(value)
+
+    def on_cursor_changed(self, combo):
+        value = combo.get_active_text()
+        if value:
+            apply_cursor_theme(value)
+
+    def choose_font(self, current, title):
+        dialog = Gtk.FontChooserDialog(title=title, parent=self)
+        dialog.set_font(current)
+        response = dialog.run()
+        font = dialog.get_font() if response == Gtk.ResponseType.OK else None
+        dialog.destroy()
+        return font
+
+    def on_font_clicked(self, _button):
+        current = self.font_button.get_label()
+        font = self.choose_font(current, "Select Font")
+        if font:
+            apply_font(font)
+            self.font_button.set_label(font)
+
+    def on_monospace_clicked(self, _button):
+        current = self.mono_button.get_label()
+        font = self.choose_font(current, "Select Monospace Font")
+        if font:
+            apply_monospace_font(font)
+            self.mono_button.set_label(font)
+
+    def on_refresh_icons(self, _button):
+        refresh_local_icon_caches()
+
+
+def main():
+    app = ThemeSettings()
+    app.connect("destroy", Gtk.main_quit)
+    app.show_all()
+    Gtk.main()
+
+
+if __name__ == "__main__":
+    main()

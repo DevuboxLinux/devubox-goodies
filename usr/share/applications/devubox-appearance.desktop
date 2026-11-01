@@ -1,0 +1,12 @@
+[Desktop Entry]
+Name=Devubox Appearance
+Comment=Customizes look and feel of your Devubox desktop and applications
+Exec=root-terminal
+Icon=preferences-desktop-theme
+StartupNotify=true
+Terminal=false
+X-MultipleArgs=false
+Type=Application
+Categories=GTK;Settings;DesktopSettings;
+Keywords=windows;preferences;settings;theme;style;appearance;devubox;openbox;
+NotShowIn=GNOME;KDE;MATE;Budgie;COSMIC;Enlightenment;LXQt;X-Cinnamon;

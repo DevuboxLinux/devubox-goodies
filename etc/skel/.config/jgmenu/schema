@@ -44,7 +44,3 @@ Categories=Settings;X-GNOME-NetworkSettings;
 Name=System
 Icon=applications-system
 Categories=Emulator;System;
-
-Name=❌ Ignore (Bug)
-Icon=applications-other
-Categories=Screensaver;

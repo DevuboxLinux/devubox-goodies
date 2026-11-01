@@ -1,8 +1,8 @@
 Package: devubox-goodies
-Version: 25.11.17-1~devubox+1
+Version: 26.11.01-1~devubox+1
 Architecture: all
 Maintainer: TheBSODFan <bsodandwsod501@gmail.com>
-Installed-Size: 1740
+Installed-Size: 1568
 Recommends: ttf-devubox-font-collections
 Conflicts: desktop-defaults-mx-xfce-system, desktop-defaults-mx-xfce-desktop, desktop-defaults-devubox-desktop, desktop-defaults-mx-applications, desktop-defaults-devubox-applications, devubox-themes, devubox-scripts
 Section: system

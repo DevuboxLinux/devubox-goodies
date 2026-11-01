@@ -1,53 +1,63 @@
 #!/bin/sh
 
-GL_RENDERER=$(glxinfo -B 2>/dev/null | grep "OpenGL renderer string" | cut -d: -f2- | sed 's/^ *//')
-GPU_VENDOR=$(lspci -nn | grep -E "VGA|3D|Display" | cut -d: -f3- | sed 's/^ *//')
-INFO="$GL_RENDERER $GPU_VENDOR"
+CONFIG="$HOME/.config/picom.conf"
 
-launch_picom() {
-    if [ "$1" = "xrender" ]; then
-        echo "→ Using xrender backend (no vsync)"
-        sleep 3s
-        killall -u $(id -nu) picom 2>/dev/null
-        picom -b --backend=xrender --no-vsync --config "$HOME/.config/picom.conf" &
-    else
-        echo "→ Using glx backend (vsync enabled)"
-        sleep 3s
-        killall -u $(id -nu) picom 2>/dev/null
-        picom -b --config "$HOME/.config/picom.conf" &
-    fi
+use_xrender() {
+    printf '%s\n' "$1"
+    printf '%s\n' "Using Picom xrender backend (vsync disabled)."
+    pkill -u "$(id -u)" -x picom 2>/dev/null || :
+    picom --daemon --backend=xrender --no-vsync --config "$CONFIG"
 }
 
-# 1. No OpenGL renderer → likely no driver or X11 issue
+if ! command -v picom >/dev/null 2>&1; then
+    printf '%s\n' "picom was not found in PATH." >&2
+    exit 1
+fi
+
+if command -v glxinfo >/dev/null 2>&1; then
+    GLX_INFO=$(LC_ALL=C glxinfo -B 2>/dev/null) || GLX_INFO=
+else
+    GLX_INFO=
+fi
+
+GL_RENDERER=$(printf '%s\n' "$GLX_INFO" |
+    sed -n 's/^[[:space:]]*OpenGL renderer string:[[:space:]]*//p' | sed -n '1p')
+DIRECT_RENDERING=$(printf '%s\n' "$GLX_INFO" |
+    sed -n 's/^[[:space:]]*direct rendering:[[:space:]]*//p' | sed -n '1p')
+
+if command -v lspci >/dev/null 2>&1; then
+    GPU_INFO=$(LC_ALL=C lspci -nn 2>/dev/null |
+        sed -n '/VGA compatible controller\|3D controller\|Display controller/p')
+else
+    GPU_INFO=
+fi
+
+INFO="$GL_RENDERER $GPU_INFO"
+
 if [ -z "$GL_RENDERER" ]; then
-    echo "No OpenGL renderer detected, falling back to xrender."
-    launch_picom xrender
-    exit
+    use_xrender "No OpenGL renderer detected; hardware acceleration is unavailable or could not be queried."
+    exit $?
 fi
 
-# 2. Software renderer
-if echo "$INFO" | grep -qiE "llvmpipe|softpipe|Software Rasterizer"; then
-    echo "Software rendering detected ($GL_RENDERER)."
-    launch_picom xrender
-    exit
+if [ "$DIRECT_RENDERING" = "No" ]; then
+    use_xrender "Indirect OpenGL rendering detected ($GL_RENDERER)."
+    exit $?
 fi
 
-# 3. Virtual GPU detection
-if echo "$INFO" | grep -qiE "VirtualBox|VMware|VMSVGA|QXL|Virtio|Red Hat|Bochs|KVM"; then
-    echo "Virtual machine GPU detected ($GPU_VENDOR / $GL_RENDERER)."
-    launch_picom xrender
-    exit
+if printf '%s\n' "$INFO" | grep -qiE \
+    'llvmpipe|softpipe|swrast|software rasterizer|swiftshader|virtualbox|vbox|vmware|vmsvga|qxl|virtio|bochs|microsoft basic display|red hat, inc. virtio'; then
+    use_xrender "Software rendering or a virtual display adapter detected ($GL_RENDERER)."
+    exit $?
 fi
 
-# 4. Weak or legacy GPUs (Intel HD2000/HD3000 etc.)
-if echo "$INFO" | grep -qiE \
-"HD Graphics 2000|HD Graphics 3000|GMA|PowerVR|VIA|SiS|Matrox|ASPEED|Microsoft Basic|Generic VGA|Bochs|Trident|S3|Cirrus|RIVA|Mach64|Savage|Voodoo|Radeon (X|HD [1-4]|2|3|4|RS|RV)|GeForce (FX|6|7|8|9|Go|9400|9300)|NV1|NV2|NV3|NV4|NV5"; then
-    echo "Weak or legacy GPU detected ($GL_RENDERER / $GPU_VENDOR)."
-    launch_picom xrender
-    exit
+if printf '%s\n' "$INFO" | grep -qiE \
+    'intel.*(gma|hd graphics (2000|3000))|gma [0-9]|powervr|via.*(chrome|s3g)|silicon integrated systems|matrox|aspeed|trident|cirrus logic|savage|voodoo|radeon (x[0-9]|hd [1-4][0-9]{3}|[23][0-9]{2,3})|geforce (fx|[6-8][0-9]{2,3}|9[0-9]{3}|go)'; then
+    use_xrender "A legacy or low-capability GPU was detected ($GL_RENDERER)."
+    exit $?
 fi
 
-# 5. Default: real GPU, GLX supported
-echo "Detected GPU: $GPU_VENDOR"
-echo "Renderer: $GL_RENDERER"
-launch_picom glx
+printf '%s\n' "Detected GPU: ${GPU_INFO:-unknown}" \
+    "OpenGL renderer: $GL_RENDERER" \
+    "Using Picom GLX backend (vsync enabled)."
+pkill -u "$(id -u)" -x picom 2>/dev/null || :
+picom --daemon --config "$CONFIG"

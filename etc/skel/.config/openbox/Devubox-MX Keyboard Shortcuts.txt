@@ -1,22 +1,22 @@
-Devubox-MX keyboard shortcuts
+Devubox-MX Keyboard Shortcuts
 
 Desktop Switching
-Ctrl+Alt+Left — Go to left desktop
-Ctrl+Alt+Right — Go to right desktop
-Ctrl+Alt+Up — Go to upper desktop
-Ctrl+Alt+Down — Go to lower desktop
-Shift+Alt+Left — Send window to left desktop
-Shift+Alt+Right — Send window to right desktop
-Shift+Alt+Up — Send window to upper desktop
-Shift+Alt+Down — Send window to lower desktop
-Alt+Insert — Add desktop
-Alt+Delete — Remove desktop
-Super+D — Show desktop
-Super+Alt+D — Restore conky when hidden (Workaround)
+Ctrl+Alt+Left — Go to the left desktop
+Ctrl+Alt+Right — Go to the right desktop
+Ctrl+Alt+Up — Go to the upper desktop
+Ctrl+Alt+Down — Go to the lower desktop
+Shift+Alt+Left — Send the window to the left desktop
+Shift+Alt+Right — Send the window to the right desktop
+Shift+Alt+Up — Send the window to the upper desktop
+Shift+Alt+Down — Send the window to the lower desktop
+Alt+Insert — Add a desktop
+Alt+Delete — Remove a desktop
+Super+D — Show the desktop
+Super+Alt+D — Restore Conky when hidden (workaround)
 
 Window Management
 Alt+F4 — Close window
-Alt+F5 — Minimize
+Alt+F5 — Minimize window
 Alt+F6 — Toggle maximize
 Alt+F7 — Move window
 Alt+F8 — Resize window
@@ -29,11 +29,11 @@ Alt+Space — Window menu
 Switching Windows
 Alt+Tab — Next window
 Alt+Shift+Tab — Previous window
-Ctrl+Alt+Tab — Next window (across desktops & panels)
+Ctrl+Alt+Tab — Next window (across desktops and panels)
 
 Window Overview
 Super+[`] (grave) — skippy-xd
-Super+Tab — Window List Menu
+Super+Tab — Window list menu
 
 Window Tiling (Super + Arrow Keys)
 Super+Left — Left half
@@ -41,23 +41,23 @@ Super+Right — Right half
 Super+Up — Top half
 Super+Down — Bottom half
 
-Quarter Tiling (Super+Shift+Arrow)
+Quarter Tiling (Super + Shift + Arrow)
 Super+Shift+Left — Left 25%
 Super+Shift+Right — Right 25%
 Super+Shift+Up — Top 25%
 Super+Shift+Down — Bottom 25%
 
-Resize Window From Edges (Super+Alt+Arrow)
-Super+Alt+Left — Resize window from right edge to left (shrink width).
-Super+Alt+Right — Resize window from left edge to right (expand width).
-Super+Alt+Up — Resize window from bottom edge to top (shrink height).
-Super+Alt+Down — Resize window from top edge to bottom (expand height).
+Resize Window From Edges (Super + Alt + Arrow)
+Super+Alt+Left — Resize the window from the right edge to the left (shrink width)
+Super+Alt+Right — Resize the window from the left edge to the right (expand width)
+Super+Alt+Up — Resize the window from the bottom edge to the top (shrink height)
+Super+Alt+Down — Resize the window from the top edge to the bottom (expand height)
 
-Grow to Edges (Super+Shift+Alt+Arrow)
-Super+Shift+Alt+Left — Grow to west edge
-Super+Shift+Alt+Right — Grow to east edge
-Super+Shift+Alt+Up — Grow to north edge
-Super+Shift+Alt+Down — Grow to south edge
+Grow to Edges (Super + Shift + Alt + Arrow)
+Super+Shift+Alt+Left — Grow to the west edge
+Super+Shift+Alt+Right — Grow to the east edge
+Super+Shift+Alt+Up — Grow to the north edge
+Super+Shift+Alt+Down — Grow to the south edge
 
 Extra Tiling (Insert/Delete/Page Keys)
 Super+Insert — Top-left (50%)
@@ -89,13 +89,14 @@ Super+Numpad [/] — Shrink width
 Super+Numpad [*] — Expand width
 Super+Numpad [-] — Shrink height
 Super+Numpad [+] — Expand height
+Super+Numpad Decimal — Toggle shade
 
 App Launchers
 Ctrl+Escape — Start Menu (jgmenu)
 Alt+F1 — Application Finder (xfce4-appfinder)
 Super+F1 — App Grid (Lightpad)
 Super+R — Run Program (xfce4-appfinder)
-Super+Shift+Space/Super+F17 — Openbox Menu
+Super+Shift+Space / Super+F17 — Openbox Menu
 Ctrl+Alt+T — Terminal emulator (Xfce4-terminal)
 Super+E — File manager (Thunar)
 Super+Shift+E — Text editor (Mousepad)
@@ -104,7 +105,7 @@ Mail Button — Mail reader (Thunderbird)
 Calculator Button — Calculator (Qalculate)
 Super+F — Catfish
 Super+Shift+F — FSearch
-Super+V — Clipboard manager(xfce4-clipman)
+Super+V — Clipboard manager (xfce4-clipman)
 Super+M — Volume control (pavucontrol)
 Super+Alt+C — Color Picker (gcolor3)
 Super+H — Htop
@@ -134,17 +135,17 @@ Shift+M — Edit menu.xml
 A — Edit autostart
 L — Lock screen
 
-Window actions Keychains (Super+W + Key)
+Window Actions Keychains (Super+W + Key)
 C — Close window
 M — Maximize
 V — Maximize vertically
 H — Maximize horizontally
-S — Shade/Unshade
+S — Shade or unshade
 I — Iconify
 T — Always on top
 Shift+B — Always on bottom
 Shift+L — Normal layer
-L/B — Unfocus
+L or B — Unfocus
 Shift+D — Toggle omnipresent
 D — Toggle decorations
 F — Fullscreen

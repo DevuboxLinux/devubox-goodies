@@ -3,5 +3,4 @@
  xmlns:xsi="https://www.w3.org/2001/XMLSchema-instance"
   xsi:schemaLocation="https://openbox.org/">
     <menu id="root-menu" label="obmenu-generator" execute="/usr/bin/obmenu-generator -i" />
-    <menu id="display-menu" label="Display Settings" execute="ob-randr" />
 </openbox_menu>

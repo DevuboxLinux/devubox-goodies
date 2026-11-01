@@ -53,7 +53,7 @@ tint2-session &
 conky-autostart & 
 xfce4-screensaver & 
 gxkb-start & 
-plank & 
+(sleep 10; plank) & 
 
 ## Group start (Tray icons):
 ## 1. pnmixer - Volume icon (with delay for pipewire)

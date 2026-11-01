@@ -1,52 +1,152 @@
 #!/bin/bash
-# Filename:      devubox-tweaks-window-button-toggle
-# Purpose:       toggle window buttons placement
-# Authors:       TheBSODFan (bsodandwsod501@gmail.com)
+# Filename:      window-button-toggle
+# Purpose:       Toggle Openbox window buttons between macOS-style (left)
+#                and Windows-style (right), including GTK CSD decoration layout.
+# Authors:       TheBSODFan
 
 XSET_FILE="$HOME/.config/xsettingsd/xsettingsd.conf"
+RC_FILE="$HOME/.config/openbox/rc.xml"
+TOGGLE_FILE="$HOME/.config/openbox/window-button-position"
+
 LEFT='close,minimize,maximize,icon,menu:'
 RIGHT='icon,menu:minimize,maximize,close'
-TOGGLE_FILE="$HOME/.config/openbox/window-button-position"
+
+set -u
+
+get_state()
+{
+    [ -f "$TOGGLE_FILE" ] || return 2
+
+    local state
+    state=$(head -n 1 "$TOGGLE_FILE" 2>/dev/null | tr -d '\r\n')
+
+    case "$state" in
+        left|right)
+            printf '%s\n' "$state"
+            return 0
+            ;;
+        *)
+            return 2
+            ;;
+    esac
+}
+
+set_state()
+{
+    local state="$1"
+    local dir tmp
+
+    dir=$(dirname "$TOGGLE_FILE")
+    mkdir -p "$dir" || return 1
+
+    tmp=$(mktemp "${TOGGLE_FILE}.tmp.XXXXXX") || return 1
+    printf '%s\n' "$state" > "$tmp" || {
+        rm -f "$tmp"
+        return 1
+    }
+
+    mv -f "$tmp" "$TOGGLE_FILE"
+}
+
+set_xsettings_decoration()
+{
+    local layout="$1"
+    local tmp
+
+    if [ ! -f "$XSET_FILE" ]; then
+        echo "Error: xsettingsd configuration file is missing: $XSET_FILE" >&2
+        return 1
+    fi
+
+    tmp=$(mktemp "${XSET_FILE}.tmp.XXXXXX") || return 1
+
+    awk -v layout="$layout" '
+        BEGIN { found=0 }
+        /^[[:space:]]*Gtk\/DecorationLayout[[:space:]]/ {
+            print "Gtk/DecorationLayout \"" layout "\""
+            found=1
+            next
+        }
+        { print }
+        END {
+            if (!found)
+                print "Gtk/DecorationLayout \"" layout "\""
+        }
+    ' "$XSET_FILE" > "$tmp" || {
+        rm -f "$tmp"
+        return 1
+    }
+
+    mv -f "$tmp" "$XSET_FILE"
+}
+
+set_openbox_title_layout()
+{
+    local layout="$1"
+    local tmp
+
+    if [ ! -f "$RC_FILE" ]; then
+        echo "Error: Openbox rc.xml is missing: $RC_FILE" >&2
+        return 1
+    fi
+
+    tmp=$(mktemp "${RC_FILE}.tmp.XXXXXX") || return 1
+
+    awk -v layout="$layout" '
+        /<titleLayout>[^<]*<\/titleLayout>/ {
+            sub(/<titleLayout>[^<]*<\/titleLayout>/,
+                "<titleLayout>" layout "</titleLayout>")
+        }
+        { print }
+    ' "$RC_FILE" > "$tmp" || {
+        rm -f "$tmp"
+        return 1
+    }
+
+    mv -f "$tmp" "$RC_FILE"
+}
+
+apply_left()
+{
+    dconf write /org/gnome/desktop/wm/preferences/button-layout "'$LEFT'" || return 1
+    set_xsettings_decoration "$LEFT" || return 1
+    set_openbox_title_layout "CIMNLSD" || return 1
+
+    killall -s HUP xsettingsd 2>/dev/null || true
+
+    openbox --reconfigure || return 1
+    set_state left || return 1
+}
+
+apply_right()
+{
+    dconf write /org/gnome/desktop/wm/preferences/button-layout "'$RIGHT'" || return 1
+    set_xsettings_decoration "$RIGHT" || return 1
+    set_openbox_title_layout "NDSLIMC" || return 1
+
+    killall -s HUP xsettingsd 2>/dev/null || true
+
+    openbox --reconfigure || return 1
+    set_state right || return 1
+}
+
 main()
 {
-    if grep -q "right" $TOGGLE_FILE; then
-        dconf write /org/gnome/desktop/wm/preferences/button-layout "'$LEFT'"
-        sed -i "s#^Gtk/DecorationLayout.*#Gtk/DecorationLayout \"$LEFT\"#" "$XSET_FILE"
-        sed -i "s/<titleLayout>.*<\/titleLayout>/<titleLayout>CIMNLSD<\/titleLayout>/" "$HOME/.config/openbox/rc.xml"
-        killall -s HUP xsettingsd
-        openbox --reconfigure
-        toggle_left
-    else
-        dconf write /org/gnome/desktop/wm/preferences/button-layout "'$RIGHT'"
-        sed -i "s#^Gtk/DecorationLayout.*#Gtk/DecorationLayout \"$RIGHT\"#" "$XSET_FILE"
-        sed -i "s/<titleLayout>.*<\/titleLayout>/<titleLayout>NDSLIMC<\/titleLayout>/" "$HOME/.config/openbox/rc.xml"
-        killall -s HUP xsettingsd
-        openbox --reconfigure
-        toggle_right
-    fi
-}
+    local state
+    state=$(get_state) || state="invalid"
 
-toggle_left()
-{
-
-if [ -e $TOGGLE_FILE ]; then
-    sed -i 's|right|left|g'  $TOGGLE_FILE
-else
-    echo "left" > $TOGGLE_FILE
-fi
-
-}
-
-toggle_right()
-{
-
-if [ -e $TOGGLE_FILE ]; then
-     sed -i 's|left|right|g'  $TOGGLE_FILE
-else
-echo "right" > $TOGGLE_FILE
-fi
-
+    case "$state" in
+        right)
+            apply_left
+            ;;
+        left)
+            apply_right
+            ;;
+        invalid)
+            apply_left
+            ;;
+    esac
 }
 
 main
-exit 0
+exit $?
