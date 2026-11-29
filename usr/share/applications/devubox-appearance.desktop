@@ -1,7 +1,7 @@
 [Desktop Entry]
 Name=Devubox Appearance
 Comment=Customizes look and feel of your Devubox desktop and applications
-Exec=root-terminal
+Exec=devubox-appearance
 Icon=preferences-desktop-theme
 StartupNotify=true
 Terminal=false
